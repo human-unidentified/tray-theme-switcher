@@ -46,7 +46,7 @@ internal static unsafe class TrayApp
             throw new Win32Exception();
         }
 
-        MenuTheme.Update(ThemeSettings.SystemUsesLightTheme);
+        MenuTheme.Update(ThemeSettings.AppsUseLightTheme);
         UpdateTrayIcon(Native.NIM_ADD);
 
         while (Native.GetMessage(out var message, 0, 0, 0) > 0)
@@ -72,7 +72,7 @@ internal static unsafe class TrayApp
                 Execute((int)(wParam & 0xFFFF));
                 return 0;
             case Native.WM_SETTINGCHANGE when ThemeSettings.IsColorSetChange(lParam):
-                MenuTheme.Update(ThemeSettings.SystemUsesLightTheme);
+                MenuTheme.Update(ThemeSettings.AppsUseLightTheme);
                 UpdateTrayIcon(Native.NIM_MODIFY);
                 return 0;
             case Native.WM_DESTROY:
@@ -147,7 +147,7 @@ internal static unsafe class TrayApp
         {
             case >= (int)ThemeMode.Dark and <= (int)ThemeMode.Mixed:
                 ThemeSettings.Apply((ThemeMode)command);
-                MenuTheme.Update(ThemeSettings.SystemUsesLightTheme);
+                MenuTheme.Update(ThemeSettings.AppsUseLightTheme);
                 UpdateTrayIcon(Native.NIM_MODIFY);
                 break;
             case ToggleDarkMixedCommand:

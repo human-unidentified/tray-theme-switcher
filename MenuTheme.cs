@@ -1,7 +1,7 @@
 namespace ThemeSwitcher;
 
 /// <summary>
-/// Makes popup menus dark when the taskbar is dark, like the Windows tray menus.
+/// Makes popup menus follow the apps theme, so the menu is light in Mixed mode too.
 /// Uses the undocumented uxtheme ordinals 135 and 136 (Windows 10 1903 and later).
 /// If a future Windows removes them, the menu stays light.
 /// </summary>
@@ -10,11 +10,11 @@ internal static class MenuTheme
     private const int ForceDark = 2;
     private const int ForceLight = 3;
 
-    public static void Update(bool systemUsesLightTheme)
+    public static void Update(bool appsUseLightTheme)
     {
         try
         {
-            Native.SetPreferredAppMode(systemUsesLightTheme ? ForceLight : ForceDark);
+            Native.SetPreferredAppMode(appsUseLightTheme ? ForceLight : ForceDark);
             Native.FlushMenuThemes();
         }
         catch (EntryPointNotFoundException)

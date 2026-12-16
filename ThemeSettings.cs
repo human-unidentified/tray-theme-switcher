@@ -9,6 +9,7 @@ internal static class ThemeSettings
     private const string AppsValue = "AppsUseLightTheme";
 
     public static bool SystemUsesLightTheme => ReadFlag(SystemValue);
+    public static bool AppsUseLightTheme => ReadFlag(AppsValue);
 
     /// <summary>Returns null for the combination "light Windows, dark apps", which has no menu item.</summary>
     public static ThemeMode? Current => (ReadFlag(SystemValue), ReadFlag(AppsValue)) switch
