@@ -43,5 +43,5 @@ The project compiles into a self-contained **Native AOT** binary with zero exter
 Run the included `build.cmd` or publish manually via CLI:
 
 ```bat
-dotnet publish src/ThemeSwitcher/ThemeSwitcher.csproj -c Release -r win-x64 -o publish
+dotnet publish src/ThemeSwitcher.csproj -c Release -r win-x64 -o publish
 ```
