@@ -183,6 +183,7 @@ internal static unsafe class TrayApp
     private static void UpdateTrayIcon(uint action)
     {
         var mode = ThemeSettings.Current;
+        // The size follows the system DPI; on mixed-DPI multi-monitor setups it may not fit every taskbar.
         var size = Native.GetSystemMetricsForDpi(Native.SM_CXSMICON, Native.GetDpiForSystem());
         var oldIcon = _icon;
         _icon = TrayIconPainter.Create(mode, ThemeSettings.SystemUsesLightTheme, size);

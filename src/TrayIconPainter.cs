@@ -61,7 +61,8 @@ internal static unsafe class TrayIconPainter
     {
         ThemeMode.Dark => IsInCircle(u, v, 0.5f, 0.5f, 0.42f) && !IsInCircle(u, v, 0.72f, 0.32f, 0.36f),
         ThemeMode.Light => IsInSun(u - 0.5f, v - 0.5f),
-        _ => IsInHalfDisk(u, v),
+        ThemeMode.Mixed => IsInHalfDisk(u, v),
+        _ => IsInMirroredHalfDisk(u, v),
     };
 
     private static bool IsInCircle(float u, float v, float cu, float cv, float r) =>
@@ -93,5 +94,14 @@ internal static unsafe class TrayIconPainter
         var dv = v - 0.5f;
         var distance = MathF.Sqrt(du * du + dv * dv);
         return distance <= 0.42f && (distance >= 0.34f || du <= 0);
+    }
+
+    // A ring with the right half filled: light Windows, dark apps, the "Custom" combination.
+    private static bool IsInMirroredHalfDisk(float u, float v)
+    {
+        var du = u - 0.5f;
+        var dv = v - 0.5f;
+        var distance = MathF.Sqrt(du * du + dv * dv);
+        return distance <= 0.42f && (distance >= 0.34f || du >= 0);
     }
 }
