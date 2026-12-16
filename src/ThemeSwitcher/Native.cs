@@ -32,6 +32,7 @@ internal static unsafe partial class Native
     public const nint HWND_BROADCAST = 0xFFFF;
     public const uint SMTO_ABORTIFHUNG = 0x2;
     public const nint DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4;
+    public const uint MB_ICONERROR = 0x10;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT
@@ -132,6 +133,9 @@ internal static unsafe partial class Native
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DestroyWindow(nint window);
+
+    [LibraryImport("user32.dll", EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int MessageBox(nint owner, string text, string caption, uint type);
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial uint RegisterWindowMessage(string name);
