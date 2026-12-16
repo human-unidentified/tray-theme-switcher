@@ -53,7 +53,7 @@ dotnet publish src/ThemeSwitcher.csproj -c Release -r win-x64 -o publish
 
 ## Repository layout and releases
 
-- `src/` — sources and `ThemeSwitcher.csproj` (`<Version>` is the release version).
+- `src/` — sources and `ThemeSwitcher.csproj` (the release version comes from the git tag).
 - `docs/release.md` — release process: bump version, update `CHANGELOG.md`, push a `vX.Y.Z` tag by hand.
 - `.github/workflows/` — `ci.yml` builds on push/PR, `release.yml` builds `win-x64` and `win-arm64` on tags and attaches versioned exes with SHA-256 checksums; release notes come from the top `CHANGELOG.md` section.
 

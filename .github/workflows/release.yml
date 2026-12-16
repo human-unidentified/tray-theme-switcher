@@ -27,20 +27,40 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, needed for the downgrade check
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
+      - name: Determine version and forbid downgrades
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+              $version = $env:GITHUB_REF_NAME.TrimStart('v')
+              $latest = git tag --list 'v*' |
+                  Where-Object { $_ -ne $env:GITHUB_REF_NAME } |
+                  ForEach-Object { $_.TrimStart('v') } |
+                  ForEach-Object { try { [version]$_ } catch {} } |
+                  Sort-Object -Descending | Select-Object -First 1
+              if ($latest -and [version]$version -le $latest) {
+                  throw "Tag $env:GITHUB_REF_NAME is not newer than the latest tag v$latest. Bump the version."
+              }
+          } else {
+              $version = '0.0.0-dev'
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          Write-Output "Building version $version"
+
       - name: Publish Native AOT (${{ matrix.rid }})
-        run: dotnet publish src/ThemeSwitcher.csproj -c Release -r ${{ matrix.rid }} -o publish
+        run: dotnet publish src/ThemeSwitcher.csproj -c Release -r ${{ matrix.rid }} -o publish -p:Version=${{ env.VERSION }}
 
       - name: Prepare executable
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { 'dev' }
-          $asset = "ThemeSwitcher-$version-${{ matrix.rid }}.exe"
+          $asset = "ThemeSwitcher-${{ env.VERSION }}-${{ matrix.rid }}.exe"
           Copy-Item publish/ThemeSwitcher.exe "publish/$asset"
           "ASSET=$asset" >> $env:GITHUB_ENV
 
