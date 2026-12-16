@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
 ### Added
 - Fatal errors are shown in a message box and logged to `%LOCALAPPDATA%\ThemeSwitcher\error.log`.
 - The tray menu opens from the keyboard: Enter/Space, Shift+F10, or the Menu key.
