@@ -7,6 +7,7 @@ internal static unsafe partial class Native
     public const uint WM_NULL = 0x0000;
     public const uint WM_DESTROY = 0x0002;
     public const uint WM_SETTINGCHANGE = 0x001A;
+    public const uint WM_CONTEXTMENU = 0x007B;
     public const uint WM_COMMAND = 0x0111;
     public const uint WM_TIMER = 0x0113;
     public const uint WM_LBUTTONUP = 0x0202;
@@ -17,9 +18,14 @@ internal static unsafe partial class Native
     public const uint NIM_ADD = 0;
     public const uint NIM_MODIFY = 1;
     public const uint NIM_DELETE = 2;
+    public const uint NIM_SETVERSION = 4;
     public const uint NIF_MESSAGE = 0x1;
     public const uint NIF_ICON = 0x2;
     public const uint NIF_TIP = 0x4;
+    public const uint NIF_SHOWTIP = 0x80;
+    public const uint NOTIFYICON_VERSION_4 = 4;
+    public const uint NIN_SELECT = 0x400; // WM_USER + 0
+    public const uint NIN_KEYSELECT = 0x401; // NIN_SELECT | NINF_KEY
 
     public const uint MF_STRING = 0x0;
     public const uint MF_BYCOMMAND = 0x0;

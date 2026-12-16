@@ -66,7 +66,8 @@ internal static unsafe class TrayApp
         switch (message)
         {
             case TrayCallbackMessage:
-                OnTrayMouse((uint)lParam);
+                // Version 4: the event is in the low word of lParam, the icon's anchor point in wParam.
+                OnTrayMouse((uint)lParam & 0xFFFF, wParam);
                 return 0;
             case Native.WM_TIMER when wParam == ShowMenuTimerId:
                 Native.KillTimer(_window, ShowMenuTimerId);
@@ -98,16 +99,18 @@ internal static unsafe class TrayApp
         return Native.DefWindowProc(window, message, wParam, lParam);
     }
 
-    // A double click sends LBUTTONUP, LBUTTONDBLCLK, LBUTTONUP. So the menu waits for
-    // the double-click time: a menu opened at the first LBUTTONUP would eat the second click.
-    private static void OnTrayMouse(uint mouseMessage)
+    // A click arrives as LBUTTONUP followed by NIN_SELECT, so only NIN_SELECT is handled.
+    // A double click is that pair, then LBUTTONDBLCLK and the pair again. The menu waits for
+    // the double-click time: a menu opened at the first NIN_SELECT would eat the second click,
+    // and the NIN_SELECT that trails a double click must not reopen it.
+    private static void OnTrayMouse(uint notification, nint anchor)
     {
-        switch (mouseMessage)
+        switch (notification)
         {
-            case Native.WM_LBUTTONUP when _ignoreNextLeftButtonUp:
+            case Native.NIN_SELECT when _ignoreNextLeftButtonUp:
                 _ignoreNextLeftButtonUp = false;
                 break;
-            case Native.WM_LBUTTONUP:
+            case Native.NIN_SELECT:
                 Native.SetTimer(_window, ShowMenuTimerId, Native.GetDoubleClickTime(), 0);
                 break;
             case Native.WM_LBUTTONDBLCLK:
@@ -115,13 +118,22 @@ internal static unsafe class TrayApp
                 _ignoreNextLeftButtonUp = true;
                 Execute(ToggleDarkMixedCommand);
                 break;
-            case Native.WM_RBUTTONUP:
-                ShowMenu();
+            case Native.NIN_KEYSELECT:
+            case Native.WM_CONTEXTMENU:
+                Native.KillTimer(_window, ShowMenuTimerId);
+                // The anchor is the icon's corner, also for keyboard events (Shift+F10, Menu key).
+                ShowMenuAt((int)(short)(anchor & 0xFFFF), (int)(short)((anchor >> 16) & 0xFFFF));
                 break;
         }
     }
 
     private static void ShowMenu()
+    {
+        Native.GetCursorPos(out var cursor);
+        ShowMenuAt(cursor.X, cursor.Y);
+    }
+
+    private static void ShowMenuAt(int x, int y)
     {
         var menu = Native.CreatePopupMenu();
         Native.AppendMenu(menu, Native.MF_STRING, (int)ThemeMode.Dark, "Dark mode");
@@ -139,9 +151,8 @@ internal static unsafe class TrayApp
 
         // Without SetForegroundWindow the menu does not close on a click outside it.
         // The WM_NULL post is the documented fix for the next menu that closes at once.
-        Native.GetCursorPos(out var cursor);
         Native.SetForegroundWindow(_window);
-        var command = Native.TrackPopupMenuEx(menu, Native.TPM_RETURNCMD | Native.TPM_RIGHTBUTTON, cursor.X, cursor.Y, _window, 0);
+        var command = Native.TrackPopupMenuEx(menu, Native.TPM_RETURNCMD | Native.TPM_RIGHTBUTTON, x, y, _window, 0);
         Native.PostMessage(_window, Native.WM_NULL, 0, 0);
         Native.DestroyMenu(menu);
 
@@ -181,7 +192,7 @@ internal static unsafe class TrayApp
             cbSize = (uint)sizeof(Native.NOTIFYICONDATAW),
             hWnd = _window,
             uID = TrayIconId,
-            uFlags = Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP,
+            uFlags = Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP | Native.NIF_SHOWTIP,
             uCallbackMessage = TrayCallbackMessage,
             hIcon = _icon,
         };
@@ -191,16 +202,26 @@ internal static unsafe class TrayApp
         // NIM_ADD fails while Explorer starts, so retry a few times on a timer.
         // TaskbarCreated is another chance and goes through the same path.
         var succeeded = Native.Shell_NotifyIcon(action, in data);
+        var iconAdded = succeeded && action == Native.NIM_ADD;
         if (!succeeded && action == Native.NIM_MODIFY)
         {
             // The icon is not in the tray anymore, a plain modify cannot bring it back.
             succeeded = Native.Shell_NotifyIcon(Native.NIM_ADD, in data);
+            iconAdded = succeeded;
         }
 
         if (succeeded)
         {
             _iconAddAttempts = 0;
             Native.KillTimer(_window, AddIconTimerId);
+
+            if (iconAdded)
+            {
+                // NIM_SETVERSION is required after every NIM_ADD. Version 4 brings the keyboard
+                // events; NIF_SHOWTIP above keeps the standard tooltip working in that mode.
+                data.uVersion = Native.NOTIFYICON_VERSION_4;
+                Native.Shell_NotifyIcon(Native.NIM_SETVERSION, in data);
+            }
         }
         else if (++_iconAddAttempts < MaxIconAddAttempts)
         {
