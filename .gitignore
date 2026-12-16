@@ -20,6 +20,7 @@ x86/
 bld/
 [Bb]in/
 [Oo]bj/
+publish/
 [Ll]og/
 [Ll]ogs/
 
@@ -43,6 +44,8 @@ ScaffoldingReadMe.txt
 ~$*
 *~
 CodeCoverage/
+.vs/
+*.user
 
 # MSBuild Binary and Structured Log
 *.binlog
