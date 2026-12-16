@@ -58,3 +58,6 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# The OpenCode release skill is source, not a build output directory.
+!.opencode/skills/release/
