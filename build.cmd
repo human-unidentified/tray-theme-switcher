@@ -11,7 +11,7 @@ rem vcvarsall.bat of Build Tools 2026 calls vswhere.exe from PATH. Its error tex
 rem then breaks the linker path that the Native AOT targets read.
 set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
 
-dotnet publish ThemeSwitcher.csproj -c Release -r win-x64 -o publish
+dotnet publish src\ThemeSwitcher\ThemeSwitcher.csproj -c Release -r win-x64 -o publish
 if errorlevel 1 (
     echo.
     echo BUILD FAILED
