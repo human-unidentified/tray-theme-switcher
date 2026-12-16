@@ -5,65 +5,58 @@
 [![.NET](https://img.shields.io/badge/.NET%2010-Native%20AOT-512BD4.svg)](#building-from-source)
 [![Release](https://img.shields.io/github/v/release/human-unidentified/tray-theme-switcher)](https://github.com/human-unidentified/tray-theme-switcher/releases/latest)
 
-Tiny native Windows system tray utility to switch between **Dark**, **Light**, and **Mixed** themes. Built with pure Win32 API and compiled as a standalone Native AOT executable — zero WPF/WinForms overhead, instant startup, and minimal memory footprint.
+Windows tray app that switches between **Dark**, **Light**, and **Mixed** themes. Pure Win32, no WPF/WinForms, compiled with Native AOT into a single ~1 MB `ThemeSwitcher.exe`.
 
-![Tray icons for Dark, Light, Mixed and Custom modes on dark and light taskbars](docs/images/icons.png)
+## Modes
 
-## Features
+- **Dark** — dark Windows shell and dark apps.
+- **Light** — light Windows shell and light apps.
+- **Mixed** — dark shell (taskbar, Start menu) with light apps.
 
-- **Three Theme Modes:**
-  - **Dark** — dark Windows shell & dark apps.
-  - **Light** — light Windows shell & light apps.
-  - **Mixed** — dark Windows shell (taskbar, Start menu) with light apps.
-- **Instant Double-Click Toggle:** Double-clicking the tray icon quickly toggles between **Dark** and **Mixed** modes without opening any windows.
-- **Procedural DPI-Aware Icons:** Renders crisp, anti-aliased icons (moon, sun, or half-disk) directly in memory at runtime to match your current theme, DPI scaling, and taskbar color.
-- **Custom Combination Support:** The "light Windows shell, dark apps" combination has no menu item: no mode is checked, the tooltip shows **Custom**, and the icon is a mirrored half-disk.
-- **Native Themed Context Menu:** Uses `uxtheme.dll` APIs so the popup menu automatically matches your active app theme.
-- **Smart Autostart:** Built-in *"Start with Windows"* toggle via `HKCU\...\Run`. Automatically detects if the `.exe` was moved to another folder.
-- **Rock-Solid Tray Integration:** Single-instance enforcement and automatic icon restoration if `explorer.exe` restarts.
+The popup menu follows the **apps** theme, the tray icon follows the **taskbar** theme. The fourth combination, "light shell with dark apps", has no menu item: no mode is checked, the tooltip shows **Custom**, and the icon is a mirrored half-disk.
 
 ## Usage
 
 | Action | Behavior |
 | :--- | :--- |
-| **Double-click** tray icon | Toggle between **Dark** and **Mixed** modes |
-| **Single-click** or **Right-click** tray icon | Open menu to pick **Dark**, **Light**, **Mixed**, toggle **Start with Windows**, or **Exit** |
-| **Keyboard** on tray icon | Open menu with **Enter**/**Space**, or with **Shift+F10** / the **Menu** key |
+| Double-click tray icon | Toggle between **Dark** and **Mixed** |
+| Single-click or right-click tray icon | Menu: **Dark**, **Light**, **Mixed**, **Start with Windows**, **Exit** |
+| Keyboard on tray icon | Open menu with **Enter**/**Space**, **Shift+F10**, or the **Menu** key |
 
-| Light menu | Dark menu |
-| :--- | :--- |
-| ![Light popup menu](docs/images/menu-light.png) | ![Dark popup menu](docs/images/menu-dark.png) |
+**Start with Windows** writes the current exe path to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the exe, the entry counts as disabled; enable it again from the new location.
 
 ## Installation
 
-1. Download the latest `ThemeSwitcher.exe` from the [Releases](../../releases) page.
-2. Place it anywhere on your drive and run it (no installation required).
-3. *(Optional)* Right-click the tray icon and enable **Start with Windows**.
+Download the latest `ThemeSwitcher.exe` from [Releases](../../releases) and run it. No installer, no runtime dependencies.
 
-Requires Windows 10 or 11. The themed popup menu uses `uxtheme.dll` APIs available since **Windows 10 1903 (build 18362)**; on older builds the menu keeps its default appearance, while theme switching still works.
+- Windows 10 or 11. The themed popup menu needs **Windows 10 1903 (build 18362)** or later; on older builds the menu keeps its default appearance, theme switching still works.
+- The exe is **not code-signed**, so SmartScreen may warn: **More info → Run anyway**, or build it yourself.
 
-## FAQ
+## Building from source
 
-**Windows SmartScreen warns me about `ThemeSwitcher.exe`.**
-The executable is not code-signed, so Windows may show a SmartScreen warning. If you trust the build, click **More info → Run anyway**, or build it yourself from source.
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download) and Visual Studio Build Tools with the **Desktop development with C++** workload.
 
-**I moved `ThemeSwitcher.exe` and "Start with Windows" turned off.**
-The autostart entry points to the old path, so the app treats it as disabled. Enable **Start with Windows** again from the new location to rewrite the path.
-
-**Why is the menu light in Mixed mode?**
-The popup menu follows the **apps** theme, while the tray icon matches the taskbar (Windows shell) theme. Mixed mode means a dark shell with light apps, so the menu is light.
-
-## Building from Source
-
-The project compiles into a self-contained **Native AOT** binary with zero external runtime dependencies.
-
-### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Visual Studio Build Tools (with the **Desktop development with C++** workload)
-
-### Build
-Run the included `build.cmd` or publish manually via CLI:
+Run `build.cmd`, or publish manually:
 
 ```bat
 dotnet publish src/ThemeSwitcher.csproj -c Release -r win-x64 -o publish
 ```
+
+## Implementation notes
+
+- A hidden top-level Win32 window with a message loop; no UI frameworks. `src/TrayApp.cs` owns the window, menu, and icon lifecycle.
+- Themes are read and written in `HKCU\...\Themes\Personalize` (`SystemUsesLightTheme`, `AppsUseLightTheme`); changes are applied by broadcasting `WM_SETTINGCHANGE` with `ImmersiveColorSet` on a background thread.
+- The menu is themed through the undocumented `uxtheme.dll` ordinals 135 (`SetPreferredAppMode`) and 136 (`FlushMenuThemes`), tolerated if missing.
+- Icons are drawn at runtime with 4x4 supersampling (moon, sun, half-disk) and rebuilt on theme changes; size follows the system DPI.
+- `Shell_NotifyIcon` runs with `NOTIFYICON_VERSION_4` for keyboard events, `NIM_ADD` retries with a timer while Explorer is starting, and re-adds on `TaskbarCreated`.
+- A second instance exits immediately (named mutex). Fatal errors show a message box and are logged to `%LOCALAPPDATA%\ThemeSwitcher\error.log`.
+
+## Repository layout and releases
+
+- `src/` — sources and `ThemeSwitcher.csproj` (`<Version>` is the release version).
+- `docs/release.md` — release process: bump version, update `CHANGELOG.md`, push a `vX.Y.Z` tag by hand.
+- `.github/workflows/` — `ci.yml` builds on push/PR, `release.yml` builds `win-x64` and `win-arm64` on tags and attaches versioned exes with SHA-256 checksums; release notes come from the top `CHANGELOG.md` section.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
