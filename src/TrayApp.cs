@@ -9,14 +9,18 @@ internal static unsafe class TrayApp
     private const uint TrayCallbackMessage = Native.WM_APP + 1;
     private const uint TrayIconId = 1;
     private const nint ShowMenuTimerId = 1;
+    private const nint AddIconTimerId = 2;
     private const int AutostartCommand = 10;
     private const int ToggleDarkMixedCommand = 11;
     private const int ExitCommand = 99;
+    private const uint IconAddRetryIntervalMs = 2000;
+    private const int MaxIconAddAttempts = 5;
 
     private static nint _window;
     private static nint _icon;
     private static uint _taskbarCreatedMessage;
     private static bool _ignoreNextLeftButtonUp;
+    private static int _iconAddAttempts;
 
     public static void Run()
     {
@@ -67,6 +71,9 @@ internal static unsafe class TrayApp
             case Native.WM_TIMER when wParam == ShowMenuTimerId:
                 Native.KillTimer(_window, ShowMenuTimerId);
                 ShowMenu();
+                return 0;
+            case Native.WM_TIMER when wParam == AddIconTimerId:
+                UpdateTrayIcon(Native.NIM_ADD);
                 return 0;
             case Native.WM_COMMAND:
                 Execute((int)(wParam & 0xFFFF));
@@ -181,8 +188,30 @@ internal static unsafe class TrayApp
         var tip = $"Theme Switcher: {mode switch { ThemeMode.Dark => "Dark", ThemeMode.Light => "Light", ThemeMode.Mixed => "Mixed", _ => "Custom" }} mode";
         tip.AsSpan().CopyTo(new Span<char>(data.szTip, 127));
 
-        // NIM_ADD fails while Explorer starts. TaskbarCreated comes later and adds the icon.
-        Native.Shell_NotifyIcon(action, in data);
+        // NIM_ADD fails while Explorer starts, so retry a few times on a timer.
+        // TaskbarCreated is another chance and goes through the same path.
+        var succeeded = Native.Shell_NotifyIcon(action, in data);
+        if (!succeeded && action == Native.NIM_MODIFY)
+        {
+            // The icon is not in the tray anymore, a plain modify cannot bring it back.
+            succeeded = Native.Shell_NotifyIcon(Native.NIM_ADD, in data);
+        }
+
+        if (succeeded)
+        {
+            _iconAddAttempts = 0;
+            Native.KillTimer(_window, AddIconTimerId);
+        }
+        else if (++_iconAddAttempts < MaxIconAddAttempts)
+        {
+            Native.SetTimer(_window, AddIconTimerId, IconAddRetryIntervalMs, 0);
+        }
+        else
+        {
+            // Give up for now. A later TaskbarCreated or theme change starts a fresh batch.
+            _iconAddAttempts = 0;
+            Native.KillTimer(_window, AddIconTimerId);
+        }
 
         if (oldIcon != 0)
         {
