@@ -13,6 +13,12 @@ Releases are cut by hand: you push a tag, the `Build and Release` workflow does 
 
 `workflow_dispatch` runs the same build without creating a release; assets are then named with `dev` instead of a version.
 
+## Versioning
+
+- Semantic versioning: `vMAJOR.MINOR.PATCH`. While the app is young, stay on 0.x: bump MINOR for features, PATCH for fixes.
+- The tag must equal `<Version>` from `src/ThemeSwitcher.csproj` with a `v` prefix.
+- Never move or delete a published tag or release; cut a new patch release instead.
+
 ## Code signing (optional)
 
 Without a signature Windows SmartScreen warns about the executable. The workflow signs the assets only when both secrets are configured:
