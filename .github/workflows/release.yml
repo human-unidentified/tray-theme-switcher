@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -92,9 +92,27 @@ jobs:
             publish/${{ env.ASSET }}
             publish/${{ env.ASSET }}.sha256
 
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ThemeSwitcher-*
+          path: dist
+          merge-multiple: true
+          if-no-files-found: error
+
       # The top changelog section becomes the release notes (see docs/release.md).
       - name: Extract release notes
-        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
           $text = Get-Content CHANGELOG.md -Raw
@@ -102,11 +120,8 @@ jobs:
           Set-Content release-notes.md $section -Encoding utf8
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            publish/${{ env.ASSET }}
-            publish/${{ env.ASSET }}.sha256
+          files: dist/*
           body_path: release-notes.md
           generate_release_notes: false
