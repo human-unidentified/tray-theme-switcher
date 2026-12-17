@@ -7,6 +7,11 @@ internal static unsafe class TrayIconPainter
 
     public static nint Create(ThemeMode? mode, bool lightTaskbar, int size)
     {
+        if (size <= 0)
+        {
+            return 0;
+        }
+
         var pixels = new uint[size * size];
         for (var y = 0; y < size; y++)
         {
@@ -27,14 +32,33 @@ internal static unsafe class TrayIconPainter
             biBitCount = 32,
         };
         var color = Native.CreateDIBSection(0, in header, 0, out var bits, 0, 0);
+        if (color == 0 || bits == 0)
+        {
+            DeleteObjectIfNotNull(color);
+            return 0;
+        }
+
         pixels.CopyTo(new Span<uint>((void*)bits, pixels.Length));
         var mask = Native.CreateBitmap(size, size, 1, 1, 0);
+        if (mask == 0)
+        {
+            DeleteObjectIfNotNull(color);
+            return 0;
+        }
 
         var info = new Native.ICONINFO { fIcon = 1, hbmMask = mask, hbmColor = color };
         var icon = Native.CreateIconIndirect(in info);
-        Native.DeleteObject(color);
-        Native.DeleteObject(mask);
+        DeleteObjectIfNotNull(color);
+        DeleteObjectIfNotNull(mask);
         return icon;
+    }
+
+    private static void DeleteObjectIfNotNull(nint handle)
+    {
+        if (handle != 0)
+        {
+            Native.DeleteObject(handle);
+        }
     }
 
     private static float Coverage(ThemeMode? mode, int x, int y, int size)
