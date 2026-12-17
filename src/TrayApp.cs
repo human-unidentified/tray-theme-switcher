@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 namespace ThemeSwitcher;
@@ -21,6 +22,7 @@ internal static unsafe class TrayApp
     private static uint _taskbarCreatedMessage;
     private static bool _ignoreNextLeftButtonUp;
     private static int _iconAddAttempts;
+    private static Exception? _fatalException;
 
     public static void Run()
     {
@@ -58,10 +60,36 @@ internal static unsafe class TrayApp
             Native.TranslateMessage(in message);
             Native.DispatchMessage(in message);
         }
+
+        if (_fatalException is { } fatalException)
+        {
+            ExceptionDispatchInfo.Capture(fatalException).Throw();
+        }
     }
 
     [UnmanagedCallersOnly]
     private static nint WindowProc(nint window, uint message, nint wParam, nint lParam)
+    {
+        // An exception must not escape an UnmanagedCallersOnly method: it would
+        // FailFast the process and bypass Program.Main's logging and message box.
+        if (_fatalException is not null)
+        {
+            return 0;
+        }
+
+        try
+        {
+            return HandleMessage(window, message, wParam, lParam);
+        }
+        catch (Exception exception)
+        {
+            _fatalException = exception;
+            Native.PostQuitMessage(1);
+            return 0;
+        }
+    }
+
+    private static nint HandleMessage(nint window, uint message, nint wParam, nint lParam)
     {
         switch (message)
         {
