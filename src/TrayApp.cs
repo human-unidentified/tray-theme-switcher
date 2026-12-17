@@ -118,7 +118,7 @@ internal static unsafe class TrayApp
                 return 0;
         }
 
-        if (message == _taskbarCreatedMessage)
+        if (_taskbarCreatedMessage != 0 && message == _taskbarCreatedMessage)
         {
             UpdateTrayIcon(Native.NIM_ADD);
             return 0;
