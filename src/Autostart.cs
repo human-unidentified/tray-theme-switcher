@@ -7,7 +7,14 @@ internal static class Autostart
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "ThemeSwitcher";
 
-    private static string Command => $"\"{Environment.ProcessPath}\"";
+    private static string? Command
+    {
+        get
+        {
+            var path = Environment.ProcessPath;
+            return string.IsNullOrEmpty(path) ? null : $"\"{path}\"";
+        }
+    }
 
     // A value with another path (the exe moved) counts as off. Turning it on again fixes the path.
     public static bool IsEnabled
@@ -15,12 +22,18 @@ internal static class Autostart
         get
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue(ValueName) as string == Command;
+            return Command is { } command
+                && string.Equals(key?.GetValue(ValueName) as string, command, StringComparison.OrdinalIgnoreCase);
         }
     }
 
     public static void Toggle()
     {
+        if (Command is not { } command)
+        {
+            return;
+        }
+
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (IsEnabled)
         {
@@ -28,7 +41,7 @@ internal static class Autostart
         }
         else
         {
-            key.SetValue(ValueName, Command, RegistryValueKind.String);
+            key.SetValue(ValueName, command, RegistryValueKind.String);
         }
     }
 }
