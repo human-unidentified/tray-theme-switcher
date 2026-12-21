@@ -12,13 +12,16 @@ internal static class ThemeSettings
     public static bool AppsUseLightTheme => ReadFlag(AppsValue);
 
     /// <summary>Returns null for the combination "light Windows, dark apps", which has no menu item.</summary>
-    public static ThemeMode? Current => (ReadFlag(SystemValue), ReadFlag(AppsValue)) switch
-    {
-        (false, false) => ThemeMode.Dark,
-        (true, true) => ThemeMode.Light,
-        (false, true) => ThemeMode.Mixed,
-        _ => null,
-    };
+    public static ThemeMode? Current => FromFlags(ReadFlag(SystemValue), ReadFlag(AppsValue));
+
+    internal static ThemeMode? FromFlags(bool systemUsesLightTheme, bool appsUseLightTheme) =>
+        (systemUsesLightTheme, appsUseLightTheme) switch
+        {
+            (false, false) => ThemeMode.Dark,
+            (true, true) => ThemeMode.Light,
+            (false, true) => ThemeMode.Mixed,
+            _ => null,
+        };
 
     public static void Apply(ThemeMode mode)
     {

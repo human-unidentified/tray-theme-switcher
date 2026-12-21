@@ -61,7 +61,7 @@ internal static unsafe class TrayIconPainter
         }
     }
 
-    private static float Coverage(ThemeMode? mode, int x, int y, int size)
+    internal static float Coverage(ThemeMode? mode, int x, int y, int size)
     {
         var hits = 0;
         for (var sy = 0; sy < Samples; sy++)
@@ -81,7 +81,7 @@ internal static unsafe class TrayIconPainter
     }
 
     // u and v go from 0 to 1 across the icon.
-    private static bool IsInside(ThemeMode? mode, float u, float v) => mode switch
+    internal static bool IsInside(ThemeMode? mode, float u, float v) => mode switch
     {
         ThemeMode.Dark => IsInCircle(u, v, 0.5f, 0.5f, 0.42f) && !IsInCircle(u, v, 0.72f, 0.32f, 0.36f),
         ThemeMode.Light => IsInSun(u - 0.5f, v - 0.5f),

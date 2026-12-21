@@ -18,4 +18,8 @@
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ThemeSwitcher.Tests" />
+  </ItemGroup>
+
 </Project>
