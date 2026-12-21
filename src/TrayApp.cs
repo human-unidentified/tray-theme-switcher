@@ -169,6 +169,10 @@ internal static unsafe class TrayApp
     private static void ShowMenuAt(int x, int y)
     {
         var menu = Native.CreatePopupMenu();
+        if (menu == 0)
+        {
+            return;
+        }
         Native.AppendMenu(menu, Native.MF_STRING, (int)ThemeMode.Dark, "Dark mode");
         Native.AppendMenu(menu, Native.MF_STRING, (int)ThemeMode.Light, "Light mode");
         Native.AppendMenu(menu, Native.MF_STRING, (int)ThemeMode.Mixed, "Mixed mode");
