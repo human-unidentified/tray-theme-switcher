@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
@@ -34,7 +35,7 @@ internal static unsafe class TrayApp
             var windowClass = new Native.WNDCLASSEXW
             {
                 cbSize = (uint)sizeof(Native.WNDCLASSEXW),
-                lpfnWndProc = (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&WindowProc,
+                lpfnWndProc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&WindowProc,
                 hInstance = instance,
                 lpszClassName = (nint)className,
             };
@@ -67,7 +68,7 @@ internal static unsafe class TrayApp
         }
     }
 
-    [UnmanagedCallersOnly]
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint WindowProc(nint window, uint message, nint wParam, nint lParam)
     {
         // An exception must not escape an UnmanagedCallersOnly method: it would
