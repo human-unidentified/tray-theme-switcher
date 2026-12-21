@@ -14,7 +14,7 @@ internal static class MenuTheme
     {
         try
         {
-            Native.SetPreferredAppMode(appsUseLightTheme ? ForceLight : ForceDark);
+            _ = Native.SetPreferredAppMode(appsUseLightTheme ? ForceLight : ForceDark);
             Native.FlushMenuThemes();
         }
         catch (EntryPointNotFoundException)
