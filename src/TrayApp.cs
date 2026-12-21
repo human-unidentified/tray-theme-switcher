@@ -114,6 +114,11 @@ internal static unsafe class TrayApp
             case Native.WM_DESTROY:
                 var data = new Native.NOTIFYICONDATAW { cbSize = (uint)sizeof(Native.NOTIFYICONDATAW), hWnd = _window, uID = TrayIconId };
                 Native.Shell_NotifyIcon(Native.NIM_DELETE, in data);
+                if (_icon != 0)
+                {
+                    Native.DestroyIcon(_icon);
+                    _icon = 0;
+                }
                 Native.PostQuitMessage(0);
                 return 0;
         }
