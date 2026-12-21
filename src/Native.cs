@@ -1,5 +1,8 @@
 using System.Runtime.InteropServices;
 
+// Load system DLLs only from System32, never from the application directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace ThemeSwitcher;
 
 internal static unsafe partial class Native
