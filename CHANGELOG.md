@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+### Added
+- Unit test project for theme flag mapping, tray icon geometry, and autostart command formatting.
+- Explicit application manifest with `asInvoker` execution level and Windows 10/11 compatibility.
+- Recommended .NET analyzers enabled at build time.
+
+### Changed
+- Release builds take the version from the git tag, stamp it into the executable, and reject version downgrades.
+- GitHub Actions are pinned to commit SHAs, the release is created once after both architecture builds finish, and the temporary signing certificate is always removed.
+
+### Fixed
+- Exceptions in the window procedure are caught and reported instead of crashing the process.
+- Invalid size or GDI handles in tray icon drawing are validated; the tray icon is destroyed on exit and popup menu creation failures are handled.
+- `TaskbarCreated` registration failures and autostart path comparisons are handled correctly.
+- Windows system DLLs are loaded only from `System32`.
+- `error.log` is capped at 1 MiB.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
