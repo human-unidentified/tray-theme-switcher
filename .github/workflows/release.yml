@@ -119,7 +119,7 @@ jobs:
         shell: pwsh
         run: |
           $text = Get-Content CHANGELOG.md -Raw
-          $section = [regex]::Match($text, '(?ms)^## \[.*?(?=^## \[|\z)').Value
+          $section = [regex]::Match($text, '(?ms)^## \[(?!Unreleased\]).*?(?=^## \[|\z)').Value
           Set-Content release-notes.md $section -Encoding utf8
 
       - name: Create GitHub Release
